@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Forgery Detector</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>🖼️ Image Forgery Detector</h1>
+        <p>Compare a real image with a suspected one to detect potential tampering using SSIM.</p>
+    </header>
+
+    <main>
+        <div class="card upload-card">
+            <h2>Upload Images for Comparison</h2>
+            <form action="/detect" method="POST" enctype="multipart/form-data">
+                <div class="input-group">
+                    <label for="real_image">Reference (Real) Image:</label>
+                    <input type="file" name="real_image" id="real_image" accept="image/*" required>
+                </div>
+                <div class="input-group">
+                    <label for="suspected_image">Suspected (Forged) Image:</label>
+                    <input type="file" name="suspected_image" id="suspected_image" accept="image/*" required>
+                </div>
+                <button type="submit">Detect Forgery</button>
+            </form>
+        </div>
+
+        {% if results %}
+            {% if results.error %}
+                <div class="card error-card">
+                    <p class="error">Error: {{ results.error }}</p>
+                </div>
+            {% else %}
+                <div class="card results-card">
+                    <h2>Detection Results</h2>
+                    <div class="ssim-score">
+                        <h3>SSIM Score: <strong>{{ results.ssim_score }}</strong></h3>
+                        <p>A score closer to 1 indicates high similarity, while a score closer to 0 indicates significant differences.</p>
+                        {% if results.ssim_score < 0.95 %}
+                            <p class="warning"><strong>Potential Forgery Detected!</strong> The low SSIM score suggests significant differences.</p>
+                        {% else %}
+                            <p class="info">The SSIM score indicates high similarity, suggesting the images are likely authentic or subtly altered.</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="image-comparison">
+                        <div class="image-box">
+                            <h3>Reference Image</h3>
+                            <img src="{{ url_for('uploaded_file', filename=results.real_image) }}" alt="Reference Image">
+                        </div>
+                        <div class="image-box">
+                            <h3>Suspected Image</h3>
+                            <img src="{{ url_for('uploaded_file', filename=results.suspected_image) }}" alt="Suspected Image">
+                        </div>
+                        <div class="image-box">
+                            <h3>Difference Map</h3>
+                            <img src="{{ url_for('uploaded_file', filename=results.diff_image) }}" alt="Difference Map">
+                            <p class="diff-desc">Red rectangles highlight areas of significant difference detected.</p>
+                        </div>
+                    </div>
+                    <p class="disclaimer"><strong>Disclaimer:</strong> This tool uses SSIM for perceptual similarity. Advanced forgeries may not be detected by this method alone.</p>
+                </div>
+            {% endif %}
+        {% endif %}
+    </main>
+</body>
+</html>
